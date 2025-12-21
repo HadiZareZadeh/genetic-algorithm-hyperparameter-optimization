@@ -1,6 +1,7 @@
 """
-Script to download and preprocess the Adult Income dataset,
-then save it as a pickle file for reuse in notebooks.
+Download and preprocess Adult Income dataset.
+
+Saves as pickle so we don't have to download every time.
 """
 
 import pandas as pd
@@ -10,20 +11,13 @@ from sklearn.preprocessing import LabelEncoder
 
 def download_and_preprocess_dataset(dataset_path=None):
     """
-    Download and preprocess the Adult Income dataset.
+    Download Adult Income dataset and prep it for ML.
     
-    Parameters:
-    -----------
-    dataset_path : str, optional
-        Path to save the pickle file. If None, saves to project root.
-    
-    Returns:
-    --------
-    dict : Dictionary containing 'X', 'y', and 'label_encoders'
+    Returns dict with X, y, and encoders.
     """
     print("Downloading Adult Income dataset...")
     
-    # Download dataset
+    # UCI ML repo
     url = "https://archive.ics.uci.edu/ml/machine-learning-databases/adult/adult.data"
     columns = ['age', 'workclass', 'fnlwgt', 'education', 'education-num', 
                'marital-status', 'occupation', 'relationship', 'race', 'sex',
@@ -32,14 +26,14 @@ def download_and_preprocess_dataset(dataset_path=None):
     df = pd.read_csv(url, names=columns, na_values=' ?', skipinitialspace=True)
     df = df.dropna()
     
-    # Create binary target (note: skipinitialspace=True removes leading spaces)
+    # Binary classification: >50K or not
     df['income_binary'] = (df['income'] == '>50K').astype(int)
     
-    # Split features and target
+    # Separate features and target
     X = df.drop(['income', 'income_binary'], axis=1)
     y = df['income_binary']
     
-    # Encode categorical columns
+    # Encode categoricals to numbers
     print("Encoding categorical features...")
     categorical_cols = X.select_dtypes(include=['object']).columns
     label_encoders = {}
@@ -52,14 +46,13 @@ def download_and_preprocess_dataset(dataset_path=None):
     print(f"Dataset shape: {X.shape}")
     print(f"Target distribution:\n{y.value_counts()}")
     
-    # Determine save path
+    # Save path
     if dataset_path is None:
-        # Get project root (parent of src folder)
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(current_dir)
         dataset_path = os.path.join(project_root, 'adult_income_dataset.pkl')
     
-    # Save to pickle
+    # Save for later
     with open(dataset_path, 'wb') as f:
         pickle.dump({
             'X': X,
